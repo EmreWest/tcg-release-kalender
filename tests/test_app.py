@@ -1106,3 +1106,32 @@ def test_herstellerseite_ableger_und_name(monkeypatch):
     monkeypatch.setattr(hersteller, "_laden", lambda url, versuche=3: (url, "<title>Chaos Origins &#8211; Yu-Gi-Oh!</title>"))
     assert hersteller.per_code("yugioh", {"name": "Chaos Origins"}) == "https://www.yugioh-card.com/eu/de/product/chaos-origins/"
     assert hersteller.per_code("yugioh", {"name": "Magnificent Monsters"}) is None  # Titel passt nicht
+
+
+def test_bilder_aus_stammdaten(client, monkeypatch):
+    """Bilder aus dem Stammdaten-Container werden durchgereicht und nicht doppelt gespeichert."""
+    from app import karten, stammdaten
+    karten.freischalten("magic", True)
+    da, fehlt = ("https://cards.scryfall.io/normal/front/a.jpg", "https://cards.scryfall.io/normal/front/b.jpg")
+    rid = client.get("/api/releases?spiele=magic&rueckblick=3650").json()[0]["id"]
+    karten._liste_speichern(rid, "magic", "scryfall:x", [{"name": "A", "nummer": "1", "bild_url": da},
+                                                         {"name": "B", "nummer": "2", "bild_url": fehlt}])
+    webp, abrufe = karten._umwandeln(_png()), []
+    name = stammdaten.name_fuer("https://cards.scryfall.io/large/front/a.jpg")
+    assert name == stammdaten.name_fuer(da)
+    monkeypatch.setattr(stammdaten, "URL", "http://stammdaten:8002")
+    monkeypatch.setattr(stammdaten, "_abrufen", lambda n: webp if n == name else None)
+    monkeypatch.setattr(karten, "_herunterladen", lambda url: abrufe.append(url) or _png())
+    karten._bilder_laden("magic")
+    assert abrufe == [fehlt]
+    bilder = [k["bild"] for k in client.get(f"/api/karten/{rid}").json()["karten"]]
+    assert karten.bild_pfad("magic", bilder[0].rsplit("/", 1)[1]) is None
+    assert client.get(bilder[0]).content == webp and client.get(bilder[1]).status_code == 200
+    monkeypatch.setattr(stammdaten, "_abrufen", lambda n: None)  # Container aus
+    assert client.get(bilder[0]).status_code == 404 and client.get(bilder[1]).status_code == 200
+    # Rückweg: Variable geleert, das Bild wird wieder selbst geladen
+    monkeypatch.setattr(stammdaten, "URL", "")
+    assert stammdaten.zuruecksetzen() == {"magic"}
+    karten._bilder_laden("magic")
+    assert abrufe == [fehlt, da]
+    assert client.get(bilder[0]).status_code == 200

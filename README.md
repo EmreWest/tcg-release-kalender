@@ -90,6 +90,9 @@ HISTORIE=1
 # Kartenlisten (in der Verwaltung je Spiel freischalten): Abstand der automatischen Aktualisierung, 0 = aus
 KARTEN_INTERVALL_STUNDEN=24
 
+# Optional: Kartenbilder aus dem Container cardscan-stammdaten, z. B. http://192.168.1.10:8002 (leer = aus)
+STAMMDATEN_URL=
+
 # Optional: automatische Recherche mit Claude für alle anderen Spiele
 ANTHROPIC_API_KEY=
 CLAUDE_MODEL=claude-sonnet-5-5
@@ -147,6 +150,7 @@ Alle Einstellungen laufen über Umgebungsvariablen (in der `.env`).
 | `QUELLEN_INTERVALL_STUNDEN` | Abstand des Abgleichs in Stunden | `12` |
 | `HISTORIE` | Vergangene Releases beim ersten Start einmalig ins Archiv laden (`1`/`0`). Unabhängig von `QUELLEN`. | `1` |
 | `KARTEN_INTERVALL_STUNDEN` | Abstand, in dem freigeschaltete Kartenlisten aktualisiert werden (neue Sets, Spoiler, fehlende Bilder); `0` = nur manuell | `24` |
+| `STAMMDATEN_URL` | Optional: Adresse des Containers `cardscan-stammdaten`, z. B. `http://192.168.1.10:8002`. Neue Kartenbilder, die es dort gibt, reicht der Kalender in 400 px durch und speichert sie nicht selbst. Bereits gespeicherte Bilder bleiben. Fehlt ein Bild dort, lädt er es wie bisher. Zum Abschalten leeren, der Kalender lädt die Bilder dann wieder selbst. | leer |
 | `TZ` | Zeitzone des Containers | `Europe/Berlin` |
 | `ANTHROPIC_API_KEY` | Aktiviert die automatische Recherche (siehe unten) | leer |
 | `CLAUDE_MODEL` | Modell für die Recherche | `claude-sonnet-5-5` |
