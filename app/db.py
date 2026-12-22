@@ -128,7 +128,8 @@ CREATE TABLE IF NOT EXISTS kartenbilder (
     datei TEXT,
     bytes INTEGER,
     fehler INTEGER NOT NULL DEFAULT 0,
-    versucht TEXT
+    versucht TEXT,
+    zentral TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_kartenbilder_spiel ON kartenbilder(spiel, datei);
 CREATE TABLE IF NOT EXISTS setbilder (
@@ -243,6 +244,8 @@ def init():
                             ("tcg_id", "INTEGER"), ("tcg_preis", "REAL")):
             if spalte not in spalten:
                 con.execute(f"ALTER TABLE karten ADD COLUMN {spalte} {typ}")
+        if "zentral" not in {r["name"] for r in con.execute("PRAGMA table_info(kartenbilder)")}:
+            con.execute("ALTER TABLE kartenbilder ADD COLUMN zentral TEXT")
         leer = con.execute("SELECT COUNT(*) FROM spiele").fetchone()[0] == 0
     if not os.path.exists(SEED_PFAD):
         return

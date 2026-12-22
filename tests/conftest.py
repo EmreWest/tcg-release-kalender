@@ -4,6 +4,7 @@ import os
 os.environ["QUELLEN"] = ""
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ["HISTORIE"] = "0"
+os.environ.pop("STAMMDATEN_URL", None)
 
 # Feste Uhrzeit für alle Tests: Die Startdaten (seed.json) und die Testfälle enthalten
 # konkrete Termine. Ohne festes Datum würden Tests scheitern, sobald diese Termine in

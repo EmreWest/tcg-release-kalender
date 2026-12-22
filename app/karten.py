@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 
 from PIL import Image
 
-from . import db, einstellungen, quellen
+from . import db, einstellungen, quellen, stammdaten
 
 log = logging.getLogger("tcg-kalender.karten")
 
@@ -436,13 +436,16 @@ def _bilder_laden(spiel: str):
 
     def einzeln(url):
         try:
+            zentral = stammdaten.suchen(url)
+            if zentral:  # liegt schon im Stammdaten-Container, nicht noch einmal speichern
+                return url, _datei(url), 0, None, zentral
             datei, groesse = _bild_holen(url, spiel)
-            return url, datei, groesse, None
+            return url, datei, groesse, None, None
         except urllib.error.HTTPError as e:
-            return url, None, 0, 3 if e.code in (403, 404, 410) else 1
+            return url, None, 0, 3 if e.code in (403, 404, 410) else 1, None
         except Exception as e:  # noqa: BLE001
             log.debug("Bild %s: %s", url, e)
-            return url, None, 0, 1
+            return url, None, 0, 1, None
 
     with ThreadPoolExecutor(PARALLEL) as pool:
         for start in range(0, len(offen), 100):
@@ -450,10 +453,10 @@ def _bilder_laden(spiel: str):
                 break
             ergebnisse = list(pool.map(einzeln, offen[start:start + 100]))
             with db.verbindung() as con:
-                for url, datei, groesse, fehler in ergebnisse:
+                for url, datei, groesse, fehler, zentral in ergebnisse:
                     if datei:
-                        con.execute("UPDATE kartenbilder SET datei = ?, bytes = ?, versucht = ? WHERE url = ?",
-                                    (datei, groesse, db.jetzt(), url))
+                        con.execute("UPDATE kartenbilder SET datei = ?, bytes = ?, versucht = ?, zentral = ? WHERE url = ?",
+                                    (datei, groesse, db.jetzt(), zentral, url))
                     else:
                         con.execute("UPDATE kartenbilder SET fehler = MIN(3, fehler + ?), versucht = ? WHERE url = ?",
                                     (fehler, db.jetzt(), url))
@@ -780,6 +783,9 @@ def liste(rid: int, mit_preisen: bool = False) -> dict | None:
 
 def starte_hintergrund():
     """Hält einmal abgerufene Spiele aktuell: neue Sets, Spoiler und fehlende Bilder."""
+    for spiel in stammdaten.zuruecksetzen() & freigeschaltet():
+        anstossen(spiel)  # STAMMDATEN_URL wurde geleert: diese Bilder wieder selbst laden
+
     def schleife():
         time.sleep(120)
         while True:

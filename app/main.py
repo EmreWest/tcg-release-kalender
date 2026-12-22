@@ -16,7 +16,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import atom, checker, db, einstellungen, hersteller, ics, karten, logos, notify, preise, quellen, rechtliches, setbilder
+from . import atom, checker, db, einstellungen, hersteller, ics, karten, logos, notify, preise, quellen, rechtliches, setbilder, stammdaten
 from . import produkte as produkte_modul
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -489,14 +489,19 @@ def karten_seite(rid: int):
 
 @app.get("/karten/bild/{spiel}/{datei}", include_in_schema=False)
 def karten_bild(spiel: str, datei: str):
-    pfad = karten.bild_pfad(spiel, datei) if karten.ist_aktiv(spiel) else None
-    if not pfad:
+    aktiv = karten.ist_aktiv(spiel)
+    pfad = karten.bild_pfad(spiel, datei) if aktiv else None
+    inhalt = stammdaten.bild(spiel, datei) if aktiv and not pfad else None
+    if not pfad and not inhalt:
         raise HTTPException(404, "Nicht gefunden")
-    return FileResponse(pfad, media_type="image/webp", headers={
+    kopf = {
         # Der Dateiname ist ein Hash der Bildadresse – ein neuer Scan bekommt einen neuen Namen
         "Cache-Control": "public, max-age=31536000, immutable",
         "Content-Security-Policy": "default-src 'none'",
-    })
+    }
+    if inhalt:
+        return Response(inhalt, media_type="image/webp", headers=kopf)
+    return FileResponse(pfad, media_type="image/webp", headers=kopf)
 
 
 @app.get("/api/aenderungen")
