@@ -1135,3 +1135,14 @@ def test_bilder_aus_stammdaten(client, monkeypatch):
     karten._bilder_laden("magic")
     assert abrufe == [fehlt, da]
     assert client.get(bilder[0]).status_code == 200
+
+
+def test_fab_logos_vom_hersteller(monkeypatch):
+    """Der Datensatz nennt noch den abgeschalteten Bildserver, die Dateien liegen beim Hersteller."""
+    from app import karten, quellen, setbilder
+    monkeypatch.setattr(quellen, "_laden", lambda url: [
+        {"id": "HVY", "printings": [{"set_logo": "https://dhhim4ltzu1pj.cloudfront.net/media/images/hvy.png"}]},
+        {"id": "OMN", "printings": [{}, {"set_logo": "https://cdn.fabtcg.com/uploads/omn.png"}]}, {"id": "XXX"}])
+    assert setbilder._fabcube() == {"fabcube:HVY": {"logo": "https://cdn.fabtcg.com/media/images/hvy.png"},
+                                    "fabcube:OMN": {"logo": "https://cdn.fabtcg.com/uploads/omn.png"}}
+    assert "cdn.fabtcg.com" in karten.ERLAUBTE_HOSTS

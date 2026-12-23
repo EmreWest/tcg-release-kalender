@@ -72,6 +72,8 @@ def _fabcube() -> dict:
     for s in quellen._laden(url):
         logo = next((p.get("set_logo") for p in s.get("printings") or [] if p.get("set_logo")), None)
         if logo:
+            # Der alte Bildserver im Datensatz ist abgeschaltet, dieselben Dateien liegen beim Hersteller
+            logo = logo.replace("https://dhhim4ltzu1pj.cloudfront.net/", "https://cdn.fabtcg.com/")
             ergebnis[f"fabcube:{s['id']}"] = {"logo": logo}
     return ergebnis
 
