@@ -33,7 +33,7 @@ INTERVALL_STUNDEN = float(os.environ.get("KARTEN_INTERVALL_STUNDEN") or "24")
 BILDBREITE = 400
 # Listen von Sets, die höchstens so lange erschienen sind (oder noch kommen), werden bei jedem Lauf aktualisiert
 AKTUELL_TAGE = 60
-MAX_BILD_BYTES = 12 * 1024 * 1024
+MAX_BILD_BYTES = 20 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
 # Bilder werden nur von diesen Servern geladen
@@ -42,7 +42,7 @@ ERLAUBTE_HOSTS = {
     "tcgplayer-cdn.tcgplayer.com", "legendstory-production-s3-public.s3.amazonaws.com",
     "storage.googleapis.com", "d2wlb52bya4y8z.cloudfront.net",
     # Set-Symbole und -Logos
-    "svgs.scryfall.io", "dhhim4ltzu1pj.cloudfront.net",
+    "svgs.scryfall.io", "cdn.fabtcg.com",
 }
 # Mindestabstand je Server in Sekunden; YGOPRODeck bittet ausdrücklich um Zurückhaltung
 HOST_PAUSE = {"images.ygoprodeck.com": 0.25}
